@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>fillwatch: why did my 0x trade fail?</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1d1d1b; --muted: #6b6a66; --line: #e6e3dd; --card: #ffffff;
+    --accent: #2f5bea; --bad: #c2410c; --ok: #15803d; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131312; --fg: #ecebe8; --muted: #9a9893; --line: #2c2b29; --card: #1b1b1a; --accent: #7c9bff; --bad: #fb923c; --ok: #4ade80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 28px; max-width: 640px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; }
+  select, input, button { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--card); color: var(--fg); }
+  input { flex: 1 1 420px; font-family: var(--mono); font-size: 13px; }
+  button { background: var(--accent); color: white; border-color: var(--accent); cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .examples { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .examples a { color: var(--accent); cursor: pointer; text-decoration: none; margin-right: 10px; white-space: nowrap; }
+  .examples a:hover { text-decoration: underline; }
+  #out { margin-top: 32px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-bottom: 16px; }
+  .tag { display: inline-block; font: 600 11px/1 var(--mono); letter-spacing: .04em; padding: 5px 7px; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); margin-right: 6px; }
+  .tag.code { color: var(--bad); border-color: currentColor; }
+  .tag.ok { color: var(--ok); border-color: currentColor; }
+  h2 { font-size: 20px; margin: 12px 0 8px; }
+  .summary { font-size: 16px; margin: 0 0 14px; }
+  .fix { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; margin: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  ul.evidence { margin: 0; padding-left: 18px; }
+  ul.evidence li { margin: 4px 0; overflow-wrap: anywhere; }
+  ol.route { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  ol.route li { font: 12px var(--mono); padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; }
+  ol.route li.failed { border-color: var(--bad); color: var(--bad); font-weight: 700; }
+  .path { font: 12px/1.7 var(--mono); overflow-x: auto; white-space: pre; }
+  .path .err { color: var(--bad); }
+  .meta { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .meta a { color: var(--accent); }
+  .error { color: var(--bad); }
+  footer { margin-top: 48px; font-size: 12px; color: var(--muted); }
+  footer a { color: var(--muted); }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Why did this 0x trade fail?</h1>
+  <p class="lede">Paste the hash of a reverted swap that went through 0x Settler. fillwatch decodes the route, finds the call that failed, checks the wallet's state just before the block, and replays the trade to test what would have changed the outcome.</p>
+
+  <form id="f">
+    <select id="chain" aria-label="Chain"></select>
+    <input id="hash" placeholder="0x… transaction hash" autocomplete="off" spellcheck="false" aria-label="Transaction hash" />
+    <button id="go">Explain</button>
+  </form>
+  <p class="examples">Real failures from Ethereum mainnet:
+    <a data-tx="0xba886eac7196f33d2aeaa1da2368907d95c7dac0a11906b4eb5ba3f091ef2506">slippage</a>
+    <a data-tx="0xfb7d81d57db0c219378c573b54bf84397403b8e215bd0127ffaedc748dac3b06">pool reverted</a>
+    <a data-tx="0xf17aa623c6eb884ab09888034db66047eee3e698c5987a604b0ba21e3e8451d1">RFQ quote expired</a>
+    <a data-tx="0x7cabd579aedaa4ad48303d941f546beac1dfc270f563594bb06b715ea936050c">RFQ order already filled</a>
+    <a data-tx="0xe5ab5d55aac945373e27e4496445fbc4698e2ce435576499ce5e847fe4441529">out of gas</a>
+    <a data-tx="0x9433687798958d804fd90da190c22df540a2a1f1f59b20d82c6acc72f11957af">pool minimum</a>
+    <a data-tx="0x61796c69385d38c97eb8b7d9fdc20f014ff8f3485dd81298c348d6f7b69bde5a">exploit probe</a>
+  </p>
+
+  <div id="out"></div>
+
+  <footer>
+    Independent tool, not affiliated with 0x. Reads public chain data only.
+    <a href="/openapi.json">API</a> · <a href="https://github.com/Sagar133/fillwatch">Source</a>
+  </footer>
+</main>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  const chains = await fetch("/v1/chains").then((r) => r.json());
+  $("chain").innerHTML = chains.map((c) => `<option value="${c.chainId}">${esc(c.name)}</option>`).join("");
+
+  const params = new URLSearchParams(location.search);
+  if (params.get("chain")) $("chain").value = params.get("chain");
+  if (params.get("tx")) { $("hash").value = params.get("tx"); run(); }
+
+  document.querySelectorAll(".examples a").forEach((a) =>
+    a.addEventListener("click", () => { $("chain").value = "1"; $("hash").value = a.dataset.tx; run(); }));
+  $("f").addEventListener("submit", (e) => { e.preventDefault(); run(); });
+
+  async function run() {
+    const chain = $("chain").value, hash = $("hash").value.trim();
+    if (!/^0x[0-9a-fA-F]{64}$/.test(hash)) { $("out").innerHTML = `<p class="error">That doesn't look like a transaction hash.</p>`; return; }
+    history.replaceState(null, "", `?chain=${chain}&tx=${hash}`);
+    $("go").disabled = true;
+    $("out").innerHTML = `<p class="meta">Tracing, reading state before the block, replaying…</p>`;
+    try {
+      const res = await fetch(`/v1/explain/${chain}/${hash}`);
+      const body = await res.json();
+      $("out").innerHTML = res.ok ? render(body) : `<p class="error">${esc(body.message ?? body.error)}</p>`;
+    } catch (e) {
+      $("out").innerHTML = `<p class="error">Request failed: ${esc(e.message)}</p>`;
+    } finally {
+      $("go").disabled = false;
+    }
+  }
+
+  function render(e) {
+    const d = e.diagnosis;
+    const meta = `<div class="meta"><a href="${esc(e.explorer)}" target="_blank" rel="noopener">View on explorer ↗</a>
+      <span>trace: ${e.sources.trace ? "yes" : "no"}</span><span>top-of-block replay: ${esc(e.sources.topOfBlockReplay)}</span><span>${e.timings.total} ms</span></div>`;
+    if (!d) return `<div class="card"><span class="tag ok">SUCCESS</span><h2>This transaction succeeded</h2><p>There is nothing to explain.</p>${meta}</div>`;
+
+    const route = e.trade
+      ? `<div class="card"><h3>Route</h3><ol class="route">${e.trade.actions.map((a) =>
+          `<li class="${a.index === d.failedAction ? "failed" : ""}">${a.index + 1}. ${esc(a.name)}</li>`).join("")}</ol>
+          <dl class="kv" style="margin-top:14px">
+            <dt>Entry</dt><dd>${esc(e.trade.entry)}${e.trade.nonStandardEncoding ? " (hand-built calldata)" : ""}</dd>
+            <dt>Taker</dt><dd>${esc(e.trade.taker)}</dd>
+            <dt>Settler</dt><dd>${esc(e.trade.settler)}</dd>
+          </dl></div>`
+      : "";
+    const path = e.failurePath.length
+      ? `<div class="card"><h3>Where it failed</h3><div class="path">${e.failurePath.map((f, i) =>
+          `${"  ".repeat(i)}${i ? "└─ " : ""}${esc(f.to)} ${esc(f.selector)}${f.error ? ` <span class="err">✗ ${esc(f.error)}</span>` : ""}`).join("\n")}</div></div>`
+      : "";
+    return `
+      <div class="card">
+        <span class="tag code">${esc(d.code)}</span><span class="tag">cause: ${esc(d.party)}</span><span class="tag">${esc(d.confidence)} confidence</span>
+        <h2>${esc(d.title)}</h2>
+        <p class="summary">${esc(d.summary)}</p>
+        <p class="fix"><strong>Fix:</strong> ${esc(d.fix)}</p>
+      </div>
+      <div class="card"><h3>Evidence</h3><ul class="evidence">${d.evidence.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      ${route}${path}${meta}`;
+  }
+</script>
+</body>
+</html>

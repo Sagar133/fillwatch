@@ -1,0 +1,67 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "fillwatch",
+    "version": "0.1.0",
+    "description": "Explains why a 0x Settler trade failed onchain: decodes the route, finds the failing call in the trace, checks the taker's state before the block, and runs counterfactual replays. Not affiliated with 0x."
+  },
+  "paths": {
+    "/v1/explain/{chainId}/{hash}": {
+      "get": {
+        "summary": "Explain a 0x trade transaction",
+        "parameters": [
+          { "name": "chainId", "in": "path", "required": true, "schema": { "type": "integer", "enum": [1, 10, 56, 137, 8453, 42161] } },
+          { "name": "hash", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^0x[0-9a-fA-F]{64}$" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Explanation. `diagnosis` is null when the transaction succeeded.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Explanation" } } }
+          },
+          "400": { "description": "Invalid hash or unsupported chain", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "404": { "description": "Transaction not found or not mined", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "422": { "description": "Transaction is not a 0x Settler trade", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "502": { "description": "RPC failure", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/v1/chains": { "get": { "summary": "Supported chains", "responses": { "200": { "description": "List of chains" } } } }
+  },
+  "components": {
+    "schemas": {
+      "Error": { "type": "object", "properties": { "error": { "type": "string" }, "message": { "type": "string" } }, "required": ["error", "message"] },
+      "Diagnosis": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": ["SLIPPAGE", "TAKER_ALLOWANCE", "TAKER_BALANCE", "TAKER_PERMIT_REUSED", "TAKER_PERMIT_EXPIRED", "TAKER_SIGNATURE_EIP7702", "TAKER_SIGNATURE_INVALID", "RFQ_MAKER_FAILED", "OUT_OF_GAS", "NATIVE_VALUE", "DEADLINE", "VENUE_REVERTED", "TOKEN_REVERTED", "SETTLER_NOT_GENUINE", "SETTLER_RETIRED", "ALLOWANCE_HOLDER_MISUSE", "UNKNOWN"]
+          },
+          "party": { "type": "string", "enum": ["user", "integrator", "market", "maker", "token", "attacker", "unknown"], "description": "Who has to act." },
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "fix": { "type": "string" },
+          "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+          "evidence": { "type": "array", "items": { "type": "string" } },
+          "failedAction": { "type": "integer", "description": "Index into trade.actions" }
+        },
+        "required": ["code", "party", "title", "summary", "fix", "confidence", "evidence"]
+      },
+      "Explanation": {
+        "type": "object",
+        "properties": {
+          "chainId": { "type": "integer" },
+          "hash": { "type": "string" },
+          "explorer": { "type": "string" },
+          "status": { "type": "string", "enum": ["reverted", "success"] },
+          "trade": { "type": ["object", "null"], "description": "Decoded Settler trade. Integers are decimal strings." },
+          "diagnosis": { "oneOf": [{ "$ref": "#/components/schemas/Diagnosis" }, { "type": "null" }] },
+          "sources": { "type": "object", "properties": { "trace": { "type": "boolean" }, "topOfBlockReplay": { "type": "string" } } },
+          "failurePath": { "type": "array", "items": { "type": "object", "properties": { "to": { "type": "string" }, "selector": { "type": "string" }, "error": { "type": "string" } } } },
+          "timings": { "type": "object", "additionalProperties": { "type": "integer" } }
+        }
+      }
+    }
+  }
+}

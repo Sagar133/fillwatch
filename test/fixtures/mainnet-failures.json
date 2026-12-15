@@ -1,0 +1,98 @@
+[
+  {
+    "chainId": 1,
+    "block": 26635247,
+    "hash": "0x73621332cefff8cc619c6214d74cd8a076bc3c43d8f7dfb95a3568ad146fc68f",
+    "to": "AllowanceHolder",
+    "selector": "0x2213bc0b",
+    "expected": "OUT_OF_GAS"
+  },
+  {
+    "chainId": 1,
+    "block": 26635222,
+    "hash": "0xf17aa623c6eb884ab09888034db66047eee3e698c5987a604b0ba21e3e8451d1",
+    "to": "0xd2666ef1f105e504034cf87af517a121c59f46f4",
+    "selector": "0x1fff991f",
+    "expected": "RFQ_MAKER_FAILED"
+  },
+  {
+    "chainId": 1,
+    "block": 26635166,
+    "hash": "0xfb7d81d57db0c219378c573b54bf84397403b8e215bd0127ffaedc748dac3b06",
+    "to": "AllowanceHolder",
+    "selector": "0x2213bc0b",
+    "expected": "VENUE_REVERTED"
+  },
+  {
+    "chainId": 1,
+    "block": 26635138,
+    "hash": "0xaef1a4ccafd3a46a48dbdd4eee735a36a7845db91c8f8ef86bd8049f489864f7",
+    "to": "0xd2666ef1f105e504034cf87af517a121c59f46f4",
+    "selector": "0x1fff991f",
+    "expected": "SLIPPAGE"
+  },
+  {
+    "chainId": 1,
+    "block": 26635133,
+    "hash": "0xba886eac7196f33d2aeaa1da2368907d95c7dac0a11906b4eb5ba3f091ef2506",
+    "to": "AllowanceHolder",
+    "selector": "0x2213bc0b",
+    "expected": "SLIPPAGE"
+  },
+  {
+    "chainId": 1,
+    "block": 26635093,
+    "hash": "0x26cf8e98b6a00a61f39b47286a52902183ebdc6845e800858c38c50feb0a9ea4",
+    "to": "0x50c4e75a512f2a14a7b304787adf79c4531a5909",
+    "selector": "0x2213bc0b",
+    "expected": null
+  },
+  {
+    "chainId": 1,
+    "block": 26635068,
+    "hash": "0x9433687798958d804fd90da190c22df540a2a1f1f59b20d82c6acc72f11957af",
+    "to": "AllowanceHolder",
+    "selector": "0x2213bc0b",
+    "expected": "SLIPPAGE"
+  },
+  {
+    "chainId": 1,
+    "block": 26635061,
+    "hash": "0x61796c69385d38c97eb8b7d9fdc20f014ff8f3485dd81298c348d6f7b69bde5a",
+    "to": "AllowanceHolder",
+    "selector": "0x2213bc0b",
+    "expected": "ALLOWANCE_HOLDER_MISUSE"
+  },
+  {
+    "chainId": 1,
+    "block": 26634990,
+    "hash": "0xe5ab5d55aac945373e27e4496445fbc4698e2ce435576499ce5e847fe4441529",
+    "to": "AllowanceHolder",
+    "selector": "0x2213bc0b",
+    "expected": "OUT_OF_GAS"
+  },
+  {
+    "chainId": 1,
+    "block": 26634960,
+    "hash": "0x52ddb1b2aa33732aff48b1e86b4d772f13b00f77a954f7e9e9a5db7f2721b8f9",
+    "to": "0xd2666ef1f105e504034cf87af517a121c59f46f4",
+    "selector": "0x1fff991f",
+    "expected": "SLIPPAGE"
+  },
+  {
+    "chainId": 1,
+    "block": 26634846,
+    "hash": "0x7cabd579aedaa4ad48303d941f546beac1dfc270f563594bb06b715ea936050c",
+    "to": "0xd2666ef1f105e504034cf87af517a121c59f46f4",
+    "selector": "0x1fff991f",
+    "expected": "RFQ_MAKER_FAILED"
+  },
+  {
+    "chainId": 1,
+    "block": 26634827,
+    "hash": "0x461265ff87759feb988e59b1bd04a8a99c58d64318bf526d3e0ccf015d514ec6",
+    "to": "0xd2666ef1f105e504034cf87af517a121c59f46f4",
+    "selector": "0x1fff991f",
+    "expected": "SLIPPAGE"
+  }
+]
